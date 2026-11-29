@@ -26,3 +26,9 @@ Scanner: `fts` parallel über alle Kerne (2,3 Mio. Dateien in ~10 s, ~100 MB RAM
 werden App-Container übersprungen, weil macOS sonst pro Ordner nachfragt und blockiert.
 
 Debug: `PLATZ_SNAPSHOT=/ordner Platz.app/Contents/MacOS/Platz` speichert jede Ansicht als PNG.
+
+## Tests
+
+    xcodebuild -project Platz.xcodeproj -scheme Platz -derivedDataPath build/test test
+
+Suche, Karte (Treemap), Ordnen, Wachstums-Vergleich, Scanner und Schutz der Systemordner.

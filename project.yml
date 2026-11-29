@@ -45,3 +45,27 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: app.platz.mac
         GENERATE_INFOPLIST_FILE: NO
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+  PlatzTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: PlatzTests
+        excludes:
+          - "**/.claude-flow/**"
+          - "**/*.jsonl"
+    dependencies:
+      - target: Platz
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: app.platz.mac.tests
+        BUNDLE_LOADER: "$(TEST_HOST)"
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Platz.app/Contents/MacOS/Platz"
+schemes:
+  Platz:
+    build:
+      targets:
+        Platz: all
+    test:
+      targets:
+        - PlatzTests
