@@ -9,7 +9,11 @@ Native Mac-App (SwiftUI, macOS 14+), die in ~10 Sekunden zeigt, was den Mac fül
 - **Duplikate**: gleicher Inhalt (SHA-256), schlägt vor, welche Kopie bleibt
 - **Ordnen**: Downloads/Schreibtisch nach Art in Unterordner (Bildschirmfotos nach Monat, GPX → Routen), auch automatisch
 - **Verlauf**: alles Verschobene und Weggeworfene lässt sich zurückholen
-- **Menüleiste**: freier Speicher immer sichtbar
+- **Programme**: was jede App wirklich belegt (App + Daten in der Library), „ganz entfernen“ nimmt die Reste mit
+- **Was ist gewachsen?**: jeder Scan wird mit dem letzten verglichen, mit Erklärung bekannter Ordner; Prognose, wann der Mac voll ist
+- **Ordner oder Laufwerk scannen**: z. B. eine externe SSD
+- **Menüleiste**: freier Speicher immer sichtbar, Mitteilung unter 8 GB frei, stilles Nachscannen alle 6 Stunden
+- **Vorschau**: Leertaste in der Dateiliste
 
 Alles geht zuerst in den Papierkorb. Endgültig löschen gibt es nur für Daten, die sich selbst neu erstellen.
 
