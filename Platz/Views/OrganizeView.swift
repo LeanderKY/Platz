@@ -144,6 +144,7 @@ struct OrganizeView: View {
 
     private func refresh() {
         plan = Organizer.plan(folder: URL(fileURLWithPath: folderPath))
+        if folderPath == NSHomeDirectory() + "/Downloads" { model.looseDownloads = plan.count }
     }
 
     private func undoLast() {

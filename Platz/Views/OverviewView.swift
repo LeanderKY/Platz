@@ -148,7 +148,7 @@ struct OverviewView: View {
                     HStack {
                         VStack(alignment: .leading, spacing: 4) {
                             Label("Downloads", systemImage: "arrow.down.circle").font(.headline)
-                            let n = Organizer.plan(folder: URL(fileURLWithPath: model.home + "/Downloads")).count
+                            let n = model.looseDownloads
                             Text(n == 0 ? "aufgeräumt" : "\(n) lose Dateien")
                                 .font(.title2.weight(.semibold).monospacedDigit())
                         }

@@ -92,6 +92,8 @@ final class AppModel {
     var lastScan: Date?
     var findings: [Finding] = []
     var apps: [AppFootprint] = []
+    /// Lose Dateien in Downloads (für die Karte auf der Übersicht)
+    var looseDownloads = 0
     /// Statt des ganzen Macs nur diesen Ordner oder dieses Laufwerk scannen
     var customRoot: URL?
     /// Laufwerk der aktuellen Ansicht (eigener Ordner oder der Mac)
@@ -200,6 +202,7 @@ final class AppModel {
                 self.root = tree
                 self.findings = findings
                 self.apps = apps
+                self.looseDownloads = Organizer.plan(folder: URL(fileURLWithPath: self.home + "/Downloads")).count
                 self.growth = growth
                 self.growthSince = prev?.date
                 self.freeHistory = history
