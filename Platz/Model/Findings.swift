@@ -141,7 +141,8 @@ enum FindingsEngine {
                 if !c.isPackage { walk(c) }
             }
         }
-        if let home = node(h) { walk(home) }
+        // Bei einem eigenen Ordner (z. B. externe SSD) dort suchen
+        if let home = node(h) ?? root.children.first { walk(home) }
         let nm = take(nodeModules, min: 20 * MB)
         var nmNotes: [ObjectIdentifier: String] = [:]
         for n in nm { nmNotes[ObjectIdentifier(n)] = "Projekt " + (n.parent?.name ?? "") + " · zuletzt " + Fmt.age(n.parent?.modified ?? n.modified) }
@@ -241,7 +242,7 @@ enum FindingsEngine {
 
         // 9. Big videos
         var videos: [Node] = []
-        if let home = node(h) {
+        if let home = node(h) ?? root.children.first {
             home.forEachFile { f in
                 if ["mov", "mp4", "m4v", "mkv", "avi", "webm"].contains(f.ext), f.size >= 300 * MB, !f.path.contains("/Library/") { videos.append(f) }
             }

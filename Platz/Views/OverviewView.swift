@@ -8,11 +8,11 @@ struct OverviewView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 26) {
                 header
-                CapacityBar(volume: model.volume, kindBytes: model.kindBytes, unscanned: model.unscannedBytes, height: 26)
+                CapacityBar(volume: model.displayVolume, kindBytes: model.kindBytes, unscanned: model.unscannedBytes, height: 26)
                     .id(model.treeVersion)
                 legend
                 actionCards
-                GrowthCard()
+                if model.customRoot == nil { GrowthCard() }
                 biggestFolders
                 footer
             }
@@ -21,8 +21,15 @@ struct OverviewView: View {
         .navigationTitle("Übersicht")
         .toolbar {
             ToolbarItem {
-                Button { model.startScan() } label: { Label("Neu scannen", systemImage: "arrow.clockwise") }
-                    .help("Neu scannen (⌘R)")
+                Menu {
+                    Button("Ganzen Mac scannen") { model.scanWholeMac() }
+                    Button("Ordner oder Laufwerk scannen…") { model.scanFolder() }
+                } label: {
+                    Label("Scannen", systemImage: "externaldrive.badge.plus")
+                } primaryAction: {
+                    model.startScan()
+                }
+                .help("Neu scannen (⌘R) – oder einen anderen Ordner bzw. ein Laufwerk wählen")
             }
         }
         .sheet(isPresented: $confirmSafe) { SafeCleanSheet() }
@@ -31,21 +38,21 @@ struct OverviewView: View {
     private var header: some View {
         HStack(alignment: .lastTextBaseline) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(model.volume.name)
+                Text(model.customRoot.map { "\(model.displayVolume.name) · \($0.lastPathComponent)" } ?? model.volume.name)
                     .font(.headline)
                     .foregroundStyle(.secondary)
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
-                    Text(Fmt.gb(model.volume.freeImportant))
+                    Text(Fmt.gb(model.displayVolume.freeImportant))
                         .font(.system(size: 52, weight: .semibold, design: .rounded).monospacedDigit())
                         .contentTransition(.numericText())
-                    Text("frei von \(Fmt.gb(model.volume.total))")
+                    Text("frei von \(Fmt.gb(model.displayVolume.total))")
                         .font(.title2)
                         .foregroundStyle(.secondary)
                 }
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 4) {
-                if model.volume.freeFraction < 0.05 {
+                if model.displayVolume.freeFraction < 0.05 {
                     Label("Fast voll", systemImage: "exclamationmark.triangle.fill")
                         .font(.callout.weight(.medium))
                         .foregroundStyle(.orange)
@@ -89,7 +96,7 @@ struct OverviewView: View {
                 HStack(spacing: 10) {
                     Image(systemName: "lock").foregroundStyle(.secondary).frame(width: 22)
                     VStack(alignment: .leading, spacing: 1) {
-                        Text("System & geschützt").font(.callout)
+                        Text(model.customRoot == nil ? "System & geschützt" : "Rest des Laufwerks").font(.callout)
                         Text(Fmt.gb(model.unscannedBytes)).font(.callout.weight(.semibold).monospacedDigit())
                     }
                     Spacer(minLength: 0)

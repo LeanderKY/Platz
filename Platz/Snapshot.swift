@@ -16,6 +16,7 @@ enum Snapshot {
                 NSApp.terminate(nil)
                 return
             }
+            if let r = ProcessInfo.processInfo.environment["PLATZ_ROOT"] { AppModel.shared.customRoot = URL(fileURLWithPath: r) }
             if AppModel.shared.phase == .idle { AppModel.shared.startScan() }
             while AppModel.shared.phase != .done { try? await Task.sleep(for: .milliseconds(200)) }
             for p in panes {

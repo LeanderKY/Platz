@@ -10,8 +10,8 @@ struct VolumeInfo {
     /// Free including what macOS can purge on its own.
     var freeImportant: Int64 = 0
 
-    static func current() -> VolumeInfo {
-        let url = URL(fileURLWithPath: NSHomeDirectory())
+    static func current(path: String = NSHomeDirectory()) -> VolumeInfo {
+        let url = URL(fileURLWithPath: path)
         var v = VolumeInfo()
         if let r = try? url.resourceValues(forKeys: [.volumeTotalCapacityKey, .volumeAvailableCapacityKey,
                                                      .volumeAvailableCapacityForImportantUsageKey, .volumeLocalizedNameKey]) {
@@ -92,6 +92,10 @@ final class AppModel {
     var lastScan: Date?
     var findings: [Finding] = []
     var apps: [AppFootprint] = []
+    /// Statt des ganzen Macs nur diesen Ordner oder dieses Laufwerk scannen
+    var customRoot: URL?
+    /// Laufwerk der aktuellen Ansicht (eigener Ordner oder der Mac)
+    var displayVolume: VolumeInfo { customRoot.map { VolumeInfo.current(path: $0.path) } ?? volume }
     var history: [HistoryEntry] = []
     var trashSize: Int64 = 0
     var hasFullDiskAccess = false
@@ -161,7 +165,8 @@ final class AppModel {
         scannedFiles = 0
         scannedBytes = 0
         let progress = ScanProgress()
-        let roots = [URL(fileURLWithPath: home), URL(fileURLWithPath: "/Applications")]
+        let custom = customRoot
+        let roots = custom.map { [$0] } ?? [URL(fileURLWithPath: home), URL(fileURLWithPath: "/Applications")]
         let skip = skipPaths
         progressTimer?.invalidate()
         if !quiet {
@@ -183,9 +188,10 @@ final class AppModel {
             let findings = FindingsEngine.run(root: tree, home: NSHomeDirectory())
             let apps = AppFootprints.build(root: tree, home: NSHomeDirectory())
             let s = progress.snapshot
+            // Verlauf nur für den ganzen Mac, nicht für einzelne Ordner
             let snap = SnapshotStore.make(root: tree, volume: VolumeInfo.current())
-            let prev = SnapshotStore.previous(before: snap.date)
-            SnapshotStore.save(snap)
+            let prev = custom == nil ? SnapshotStore.previous(before: snap.date) : nil
+            if custom == nil { SnapshotStore.save(snap) }
             let growth = prev.map { SnapshotStore.growth(from: $0, to: snap) } ?? []
             let history = SnapshotStore.freeHistory()
             await MainActor.run {
@@ -219,7 +225,26 @@ final class AppModel {
 
     func cancelScan() { _cancel = true }
 
-    var homeNode: Node? { root?.children.first { $0.name == home } }
+    var homeNode: Node? { customRoot != nil ? root?.children.first : root?.children.first { $0.name == home } }
+
+    func scanFolder() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.prompt = "Scannen"
+        panel.message = "Wähle einen Ordner oder ein Laufwerk (z. B. eine externe SSD)."
+        panel.directoryURL = URL(fileURLWithPath: "/Volumes")
+        if panel.runModal() == .OK, let url = panel.url {
+            customRoot = url
+            section = .overview
+            startScan()
+        }
+    }
+
+    func scanWholeMac() {
+        customRoot = nil
+        startScan()
+    }
 
     func node(at path: String) -> Node? {
         guard let root else { return nil }
@@ -236,7 +261,7 @@ final class AppModel {
     }
 
     /// Bytes on the disk that the scan did not see (system, protected app data, snapshots).
-    var unscannedBytes: Int64 { max(0, volume.used - scannedBytes) }
+    var unscannedBytes: Int64 { max(0, displayVolume.used - scannedBytes) }
 
     var reclaimable: Int64 { findings.reduce(0) { $0 + $1.size } }
     var reclaimableSafe: Int64 { findings.filter { $0.safety == .safe }.reduce(0) { $0 + $1.size } }
