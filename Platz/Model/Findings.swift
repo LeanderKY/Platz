@@ -119,6 +119,7 @@ enum FindingsEngine {
                   "/.cocoapods/repos", "/Library/Caches/Homebrew"] {
             if let n = node(h + p) { caches.append(n) }
         }
+        caches = caches.filter { FileManager.default.isDeletableFile(atPath: $0.path) }
         add("caches", "Caches von Apps und Tools", "Zwischenspeicher, den Programme selbst neu anlegen (Browser, npm, pip, Homebrew …). Apps sind danach beim ersten Start minimal langsamer.",
             .safe, "clock.arrow.circlepath", take(caches, min: 20 * MB))
 
