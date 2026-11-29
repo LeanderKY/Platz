@@ -283,6 +283,10 @@ struct TileView: View {
         }
         .contentShape(Rectangle())
         .animation(.easeOut(duration: 0.12), value: isHovered)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(tile.label), \(Fmt.bytes(tile.size))")
+        .accessibilityHint(tile.node?.isDirectory == true ? "Öffnet den Ordner" : "")
+        .accessibilityAddTraits(.isButton)
     }
 
     private var fill: some ShapeStyle {

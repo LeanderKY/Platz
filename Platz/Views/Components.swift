@@ -35,6 +35,10 @@ struct CapacityBar: View {
             .clipShape(RoundedRectangle(cornerRadius: height * 0.32, style: .continuous))
         }
         .frame(height: height)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Speicher: \(Fmt.gb(volume.freeImportant)) frei von \(Fmt.gb(volume.total))")
+        .accessibilityValue(Kind.allCases.filter { kindBytes.indices.contains($0.rawValue) && kindBytes[$0.rawValue] > 1_000_000_000 }
+            .map { "\($0.title) \(Fmt.gb(kindBytes[$0.rawValue]))" }.joined(separator: ", "))
         .onAppear {
             if animate {
                 withAnimation(.spring(response: 0.9, dampingFraction: 0.85).delay(0.1)) { appeared = true }
