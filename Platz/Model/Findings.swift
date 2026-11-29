@@ -209,10 +209,7 @@ enum FindingsEngine {
             let last = lastUsed(a.url)
             if let last, last < cutoff {
                 unused.append(a)
-                uNotes[ObjectIdentifier(a)] = "Zuletzt geöffnet " + Fmt.age(last)
-            } else if last == nil, a.modified < cutoff {
-                unused.append(a)
-                uNotes[ObjectIdentifier(a)] = "Kein Start erfasst · installiert " + Fmt.age(a.modified)
+                uNotes[ObjectIdentifier(a)] = "Zuletzt benutzt " + Fmt.age(last)
             }
         }
         add("unused", "Lange nicht benutzte Programme", "Programme, die du seit über vier Monaten nicht geöffnet hast. Sie lassen sich jederzeit neu laden.",
@@ -295,8 +292,18 @@ enum FindingsEngine {
             || p.children.contains { $0.ext == "xcodeproj" || $0.name == "node_modules" || $0.name == "src" || $0.name == "Sources" }
     }
 
+    /// Wann ein Programm zuletzt benutzt wurde: Spotlight kennt das oft nicht, deshalb zusätzlich die Zugriffszeit der Programmdatei.
+    /// Beides kann eher zu neu sein (Virenscanner lesen Programme auch), nie zu alt – Aussagen über "lange nicht benutzt" bleiben vorsichtig.
     static func lastUsed(_ url: URL) -> Date? {
-        guard let item = MDItemCreateWithURL(nil, url as CFURL) else { return nil }
-        return MDItemCopyAttribute(item, kMDItemLastUsedDate) as? Date
+        var dates: [Date] = []
+        if let item = MDItemCreateWithURL(nil, url as CFURL), let d = MDItemCopyAttribute(item, kMDItemLastUsedDate) as? Date { dates.append(d) }
+        if let info = NSDictionary(contentsOf: url.appendingPathComponent("Contents/Info.plist")),
+           let exe = info["CFBundleExecutable"] as? String {
+            var st = stat()
+            if stat(url.appendingPathComponent("Contents/MacOS/" + exe).path, &st) == 0 {
+                dates.append(Date(timeIntervalSince1970: TimeInterval(st.st_atimespec.tv_sec)))
+            }
+        }
+        return dates.max()
     }
 }

@@ -43,7 +43,7 @@ struct HistoryEntry: Identifiable, Codable, Hashable {
 }
 
 enum Pane: String, CaseIterable, Identifiable {
-    case overview, cleanup, map, files, duplicates, organize, history
+    case overview, cleanup, map, files, apps, duplicates, organize, history
     var id: String { rawValue }
     var title: String {
         switch self {
@@ -51,6 +51,7 @@ enum Pane: String, CaseIterable, Identifiable {
         case .cleanup: "Aufräumen"
         case .map: "Karte"
         case .files: "Dateien"
+        case .apps: "Programme"
         case .duplicates: "Duplikate"
         case .organize: "Ordnen"
         case .history: "Verlauf"
@@ -62,6 +63,7 @@ enum Pane: String, CaseIterable, Identifiable {
         case .cleanup: "sparkles"
         case .map: "square.grid.3x3.square"
         case .files: "magnifyingglass"
+        case .apps: "square.stack.3d.up"
         case .duplicates: "doc.on.doc"
         case .organize: "folder.badge.gearshape"
         case .history: "clock.arrow.circlepath"
@@ -89,6 +91,7 @@ final class AppModel {
     var scanDuration: TimeInterval = 0
     var lastScan: Date?
     var findings: [Finding] = []
+    var apps: [AppFootprint] = []
     var history: [HistoryEntry] = []
     var trashSize: Int64 = 0
     var hasFullDiskAccess = false
@@ -178,6 +181,7 @@ final class AppModel {
                 self?.isCancelledUnsafe ?? true
             }
             let findings = FindingsEngine.run(root: tree, home: NSHomeDirectory())
+            let apps = AppFootprints.build(root: tree, home: NSHomeDirectory())
             let s = progress.snapshot
             let snap = SnapshotStore.make(root: tree, volume: VolumeInfo.current())
             let prev = SnapshotStore.previous(before: snap.date)
@@ -189,6 +193,7 @@ final class AppModel {
                 self.progressTimer?.invalidate()
                 self.root = tree
                 self.findings = findings
+                self.apps = apps
                 self.growth = growth
                 self.growthSince = prev?.date
                 self.freeHistory = history
@@ -380,7 +385,10 @@ final class AppModel {
     }
 
     private func afterChange() {
-        if let root { findings = FindingsEngine.run(root: root, home: home) }
+        if let root {
+            findings = FindingsEngine.run(root: root, home: home)
+            apps = AppFootprints.build(root: root, home: home)
+        }
         treeVersion += 1
         saveHistory()
         refreshTrash()

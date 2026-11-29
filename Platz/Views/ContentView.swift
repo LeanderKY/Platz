@@ -8,7 +8,7 @@ struct ContentView: View {
         NavigationSplitView {
             List(selection: $model.section) {
                 Section {
-                    ForEach([Pane.overview, .cleanup, .map, .files]) { s in
+                    ForEach([Pane.overview, .cleanup, .map, .files, .apps]) { s in
                         sidebarRow(s)
                     }
                 }
@@ -66,6 +66,7 @@ struct ContentView: View {
         case .cleanup: CleanupView()
         case .map: MapView()
         case .files: FilesView()
+        case .apps: AppsView()
         case .duplicates: DuplicatesView()
         case .organize: OrganizeView()
         case .history: HistoryView()
