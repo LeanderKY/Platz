@@ -2,6 +2,10 @@
 
 Native Mac-App (SwiftUI, macOS 14+), die in ~10 Sekunden zeigt, was den Mac füllt, und sicher aufräumt.
 
+**Download und Anleitung: https://leanderky.github.io/Platz/**
+
+![Speicher-Karte](docs/img/karte.jpg)
+
 - **Übersicht**: freier Speicher, Speicher nach Art (Programme, Entwicklung, KI-Modelle …), grösste Ordner
 - **Aufräumen**: Funde nach Risiko (ohne Risiko / kurz prüfen / deine Dateien) – Caches, Xcode-Daten, node_modules, .venv, Build-Ordner, Installer, alte App-Versionen, lange nicht geöffnete Programme, KI-Modelle, grosse Videos, versteckte Reste
 - **Karte**: Treemap über zwei Ebenen, hineinzoomen, Rechtsklick → Finder / Papierkorb

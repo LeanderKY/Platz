@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Platz – Speicher-Übersicht für den Mac</title>
+<meta name="description" content="Sieh in Sekunden, was deinen Mac füllt, und räum sicher auf. Kostenlos, alles bleibt auf deinem Mac.">
+<link rel="icon" href="icon.png">
+<style>
+  :root {
+    --bg: #f4f6f9; --card: #ffffff; --ink: #14171c; --muted: #5f6775; --line: #e2e6ec;
+    --accent: #2b6be6; --accent-ink: #ffffff; --soft: #eaf1fe;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0e1013; --card: #171a1f; --ink: #f1f3f6; --muted: #9aa3b2; --line: #262a32; --soft: #18243b; --accent: #4f8cff; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.55 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
+  main { max-width: 900px; margin: 0 auto; padding: 56px 16px 64px; display: flex; flex-direction: column; gap: 40px; }
+  header { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  header img { width: 104px; height: 104px; }
+  h1 { font-size: clamp(32px, 6vw, 46px); letter-spacing: -.02em; margin: 6px 0 0; }
+  h2 { font-size: 22px; margin: 0; letter-spacing: -.01em; }
+  .lead { color: var(--muted); font-size: 19px; margin: 0; max-width: 34em; }
+  .hero img { width: 100%; border-radius: 16px; border: 1px solid var(--line); display: block; }
+  .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px 28px; }
+  .features div { border-top: 1px solid var(--line); padding-top: 12px; }
+  .features strong { display: block; }
+  .features span { color: var(--muted); font-size: 15px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 680px) { .two { grid-template-columns: 1fr; } }
+  .two img { width: 100%; border-radius: 14px; border: 1px solid var(--line); display: block; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 24px; display: flex; flex-direction: column; gap: 14px; }
+  .cmd { display: flex; gap: 8px; align-items: flex-start; background: var(--soft); border-radius: 12px; padding: 12px; }
+  .cmd code { flex: 1; min-width: 0; font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; overflow-wrap: anywhere; color: var(--ink); }
+  .cmd button { font: 600 13px -apple-system, sans-serif; border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 8px; padding: 6px 10px; cursor: pointer; flex: none; }
+  ol { margin: 0; padding-left: 20px; color: var(--muted); }
+  ol li { margin: 4px 0; }
+  .small { font-size: 13px; color: var(--muted); margin: 0; }
+  .small a, footer a { color: var(--muted); }
+  .note { background: var(--soft); border-radius: 16px; padding: 16px 18px; font-size: 15px; color: var(--muted); }
+  .note strong { color: var(--ink); }
+  footer { text-align: center; font-size: 13px; color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <img src="icon.png" alt="">
+    <h1>Platz</h1>
+    <p class="lead">Sieh in zehn Sekunden, was deinen Mac füllt, und räum sicher auf. Kostenlos, und alles bleibt auf deinem Mac.</p>
+  </header>
+
+  <section class="hero"><img src="img/karte.jpg" alt="Speicher-Karte: jeder Ordner als Fläche, so gross wie er ist"></section>
+
+  <section class="features">
+    <div><strong>Aufräumen nach Risiko</strong><span>Grün erstellt sich selbst neu (Caches, Xcode-Daten), Orange kurz prüfen, Blau sind deine Dateien.</span></div>
+    <div><strong>Karte</strong><span>Jeder Ordner als Fläche, so gross wie er ist. Antippen zoomt hinein.</span></div>
+    <div><strong>Programme</strong><span>Was jede App wirklich belegt, inklusive versteckter Daten in der Library. „Ganz entfernen“ nimmt die Reste mit.</span></div>
+    <div><strong>Was ist gewachsen?</strong><span>Jeder Scan wird mit dem letzten verglichen, mit Erklärung, was ein Ordner ist.</span></div>
+    <div><strong>Suchen</strong><span><code>video &gt;1gb alt:6m</code> findet genau das. Vorschau mit der Leertaste.</span></div>
+    <div><strong>Duplikate</strong><span>Vergleicht den Inhalt Byte für Byte und schlägt vor, welche Kopie bleibt.</span></div>
+    <div><strong>Ordnen</strong><span>Downloads und Schreibtisch nach Art sortieren, Bildschirmfotos nach Monat, auf Wunsch automatisch.</span></div>
+    <div><strong>Nichts geht verloren</strong><span>Alles landet zuerst im Papierkorb und lässt sich unter „Verlauf“ zurückholen. Systemordner sind geschützt.</span></div>
+  </section>
+
+  <section class="two">
+    <img src="img/aufraeumen.jpg" alt="Aufräumen nach Risiko">
+    <img src="img/start.jpg" alt="Startbildschirm">
+  </section>
+
+  <section class="card" id="laden">
+    <h2>Installieren</h2>
+    <ol>
+      <li>Programm <strong>Terminal</strong> öffnen (Spotlight: ⌘ Leertaste, „Terminal“).</li>
+      <li>Diese Zeile einfügen und Enter drücken:</li>
+    </ol>
+    <div class="cmd"><code id="cmd">curl -fsSL https://github.com/LeanderKY/Platz/releases/latest/download/Platz-Mac.zip -o /tmp/Platz.zip &amp;&amp; rm -rf /Applications/Platz.app &amp;&amp; ditto -x -k /tmp/Platz.zip /Applications &amp;&amp; open /Applications/Platz.app</code><button type="button" id="copy">Kopieren</button></div>
+    <p class="small">Warum so? Platz ist nicht bei Apple notarisiert. Über den Browser geladen blockiert macOS die App deshalb; über das Terminal geladen startet sie direkt. <a href="https://github.com/LeanderKY/Platz/releases/latest/download/Platz-fuer-Kollegen.zip">ZIP trotzdem laden</a> (dann beim ersten Öffnen: Systemeinstellungen → Datenschutz &amp; Sicherheit → „Trotzdem öffnen“).</p>
+  </section>
+
+  <section class="note">
+    <strong>Gut zu wissen:</strong> Platz liest nur Namen und Grössen, nichts wird hochgeladen. Beim ersten Scan fragt macOS nach Zugriff auf Schreibtisch, Dokumente und Downloads. Für die Daten von App-Store-Apps braucht es Festplattenvollzugriff, ohne geht es auch. Braucht macOS 14 (Sonoma) oder neuer.
+  </section>
+
+  <footer><a href="https://github.com/LeanderKY/Platz/releases">Alle Versionen</a> · <a href="https://github.com/LeanderKY/Platz">Quellcode</a></footer>
+</main>
+<script>
+  document.getElementById('copy').addEventListener('click', function () {
+    var t = document.getElementById('cmd').textContent, b = this;
+    navigator.clipboard.writeText(t).then(function () { b.textContent = 'Kopiert'; setTimeout(function () { b.textContent = 'Kopieren'; }, 1500); });
+  });
+</script>
+</body>
+</html>
