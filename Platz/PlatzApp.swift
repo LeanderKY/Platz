@@ -19,8 +19,15 @@ struct PlatzApp: App {
                 Button("Neu scannen") { model.startScan() }
                     .keyboardShortcut("r")
             }
+            CommandMenu("Gehe zu") {
+                ForEach(Array(Pane.allCases.enumerated()), id: \.element) { i, pane in
+                    Button(pane.title) { model.section = pane }
+                        .keyboardShortcut(KeyEquivalent(Character("\(i + 1)")), modifiers: .command)
+                        .disabled(model.phase != .done)
+                }
+            }
             CommandGroup(replacing: .help) {
-                Link("Platz – Hilfe zur Suche", destination: URL(string: "https://support.apple.com/de-ch/guide/mac-help/welcome/mac")!)
+                Link("Platz-Webseite", destination: URL(string: "https://leanderky.github.io/Platz/")!)
             }
         }
 
