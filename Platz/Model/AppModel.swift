@@ -267,27 +267,31 @@ final class AppModel {
         return res
     }
 
-    /// Deletes items for good. Only offered for things that rebuild themselves.
-    @discardableResult
-    func deletePermanently(_ nodes: [Node]) -> ActionResult {
+    /// Deletes items for good. Only offered for things that rebuild themselves. Runs in the background (big folders take seconds).
+    func deletePermanently(_ nodes: [Node]) {
+        let list = uniqueTopmost(nodes)
+        guard !list.isEmpty else { return }
+        let urls = list.map(\.url)
         let batch = UUID()
-        var res = ActionResult(done: 0, bytes: 0, failed: [])
-        for n in uniqueTopmost(nodes) {
-            let url = n.url
-            do {
-                try FileManager.default.removeItem(at: url)
-                history.insert(HistoryEntry(action: .deleted, originalPath: url.path, newPath: nil, size: n.size, batch: batch), at: 0)
-                res.done += 1
-                res.bytes += n.size
-                n.detach()
-            } catch {
-                // Partly deleted folders still lost bytes; keep the node so a rescan corrects it.
-                res.failed.append(url.lastPathComponent)
+        toast = "Lösche \(list.count == 1 ? "„\(list[0].displayName)“" : "\(list.count) Einträge") …"
+        Task.detached(priority: .userInitiated) {
+            var ok: [Int] = []
+            for (i, u) in urls.enumerated() {
+                if (try? FileManager.default.removeItem(at: u)) != nil { ok.append(i) }
+            }
+            await MainActor.run {
+                var bytes: Int64 = 0
+                for i in ok {
+                    let n = list[i]
+                    self.history.insert(HistoryEntry(action: .deleted, originalPath: urls[i].path, newPath: nil, size: n.size, batch: batch), at: 0)
+                    bytes += n.size
+                    n.detach()
+                }
+                self.afterChange()
+                let failed = urls.count - ok.count
+                self.showToast(ok.isEmpty ? "Löschen ging nicht" : "\(Fmt.bytes(bytes)) freigemacht" + (failed > 0 ? " · \(failed) ging nicht" : ""))
             }
         }
-        afterChange()
-        if res.done > 0 { showToast("\(Fmt.bytes(res.bytes)) freigemacht") }
-        return res
     }
 
     func move(_ nodes: [Node], to folder: URL) -> ActionResult {
