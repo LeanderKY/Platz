@@ -11,6 +11,9 @@ if [ -n "$ID" ]; then codesign --force --deep --sign "$ID" "$APP"; fi
 mkdir -p dist
 rm -rf dist/Platz.app && cp -R "$APP" dist/
 (cd dist && rm -f Platz.zip && ditto -c -k --keepParent Platz.app Platz.zip)
+# Paket für andere Macs: App + Anleitung
+rm -rf dist/share && mkdir -p "dist/share/Platz" && cp -R "$APP" dist/share/Platz/ && cp INSTALL.txt "dist/share/Platz/So installierst du Platz.txt"
+(cd dist/share && rm -f ../Platz-fuer-Kollegen.zip && ditto -c -k --keepParent Platz ../Platz-fuer-Kollegen.zip) && rm -rf dist/share
 if [ "$1" = "install" ]; then
   pkill -x Platz 2>/dev/null || true
   rm -rf /Applications/Platz.app && cp -R "$APP" /Applications/

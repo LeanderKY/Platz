@@ -8,6 +8,7 @@ enum Snapshot {
         guard let dir = ProcessInfo.processInfo.environment["PLATZ_SNAPSHOT"] else { return }
         let panes = (ProcessInfo.processInfo.environment["PLATZ_PANES"] ?? "overview,cleanup,map,files,duplicates,organize,history")
             .split(separator: ",").compactMap { Pane(rawValue: String($0)) }
+        if ProcessInfo.processInfo.environment["PLATZ_APPEARANCE"] == "light" { NSApp.appearance = NSAppearance(named: .aqua) }
         Task { @MainActor in
             if ProcessInfo.processInfo.environment["PLATZ_WELCOME"] != nil {
                 try? await Task.sleep(for: .milliseconds(1500))

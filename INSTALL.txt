@@ -1,0 +1,13 @@
+Platz – Speicher-Übersicht für den Mac
+======================================
+
+1. Platz.app in den Ordner „Programme“ ziehen.
+2. Platz öffnen. Weil die App nicht von Apple notarisiert ist, meldet macOS beim ersten Mal,
+   dass sie nicht geöffnet werden kann. Dann:
+   Systemeinstellungen → Datenschutz & Sicherheit → ganz unten bei „Platz“ auf „Trotzdem öffnen“.
+3. „Mac scannen“ klicken und den Zugriff auf Schreibtisch, Dokumente und Downloads erlauben.
+
+Platz liest nur Namen und Grössen. Nichts wird hochgeladen. Alles, was du aufräumst, landet
+zuerst im Papierkorb und lässt sich unter „Verlauf“ zurückholen.
+
+Braucht macOS 14 (Sonoma) oder neuer.
