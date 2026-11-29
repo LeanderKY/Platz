@@ -37,4 +37,4 @@ Debug: `PLATZ_SNAPSHOT=/ordner Platz.app/Contents/MacOS/Platz` speichert jede An
 
     xcodebuild -project Platz.xcodeproj -scheme Platz -derivedDataPath build/test test
 
-Suche, Karte (Treemap), Ordnen, Wachstums-Vergleich, Scanner und Schutz der Systemordner.
+Suche, Karte (Treemap), Ordnen, Wachstums-Vergleich, Scanner, Schutz der Systemordner, Duplikat-Regeln und Risikostufen der Aufräum-Funde (12 Tests).

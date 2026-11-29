@@ -174,3 +174,35 @@ final class DuplicateRuleTests: XCTestCase {
         XCTAssertFalse(Duplicates.isObviousCopy(file("/Users/x/Developer/scans/scan_a_1.png"), keeper: file("/Users/x/Developer/kandidaten/scan_a_1.png")))
     }
 }
+
+final class FindingsTests: XCTestCase {
+    func testRiskLevelsOnSampleHome() throws {
+        let home = FileManager.default.temporaryDirectory.appendingPathComponent("platz-home-\(UUID())")
+        func make(_ rel: String, mb: Int) throws {
+            let u = home.appendingPathComponent(rel)
+            try FileManager.default.createDirectory(at: u.deletingLastPathComponent(), withIntermediateDirectories: true)
+            var d = Data(count: mb * 1_000_000)
+            d.withUnsafeMutableBytes { p in for i in stride(from: 0, to: p.count, by: 4096) { p[i] = UInt8(i % 251) } }
+            try d.write(to: u)
+        }
+        try make("Library/Caches/com.example.browser/cache.db", mb: 25)
+        try make("Library/Developer/Xcode/DerivedData/App-abc/Build/out.o", mb: 5)
+        try make("Projects/Web/node_modules/lib/big.js", mb: 25)
+        try make("Downloads/Installer.dmg", mb: 25)
+        try make("Movies/Ferien.mov", mb: 3)
+        defer { try? FileManager.default.removeItem(at: home) }
+
+        let root = Scanner.scan(roots: [home], progress: ScanProgress()) { false }
+        let findings = FindingsEngine.run(root: root, home: home.path)
+        func finding(_ id: String) -> Finding? { findings.first { $0.id == id } }
+
+        XCTAssertEqual(finding("caches")?.safety, .safe)
+        XCTAssertEqual(finding("derived")?.safety, .safe)
+        XCTAssertEqual(finding("node_modules")?.safety, .check)
+        XCTAssertEqual(finding("installers")?.safety, .check)
+        XCTAssertTrue(finding("installers")?.preselect.isEmpty ?? false, "Installer werden nicht vorgemerkt")
+        // Nichts aus Projekten, Downloads oder Filmen darf als "ohne Risiko" gelten
+        let safePaths = findings.filter { $0.safety == .safe }.flatMap(\.items).map(\.path)
+        XCTAssertFalse(safePaths.contains { $0.contains("/Projects/") || $0.contains("/Downloads/") || $0.contains("/Movies/") })
+    }
+}
