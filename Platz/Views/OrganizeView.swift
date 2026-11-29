@@ -296,6 +296,9 @@ struct MenuBarPanel: View {
             VStack(alignment: .leading, spacing: 6) {
                 menuButton("Platz öffnen", "macwindow") { show(.overview) }
                 menuButton("Aufräumen", "sparkles") { show(.cleanup) }
+                if model.phase == .done, model.reclaimableSafe > 100_000_000 {
+                    menuButton("Ohne Risiko aufräumen (\(Fmt.gb(model.reclaimableSafe)))", "checkmark.shield") { safeClean() }
+                }
                 menuButton("Downloads jetzt ordnen", "folder.badge.gearshape") {
                     let done = Organizer.apply(Organizer.plan(folder: URL(fileURLWithPath: NSHomeDirectory() + "/Downloads")))
                     model.recordMoves(done)
@@ -330,6 +333,20 @@ struct MenuBarPanel: View {
         }
         .buttonStyle(.plain)
         .padding(.vertical, 3)
+    }
+
+    /// Caches und Build-Daten, die sich selbst neu erstellen, nach Rückfrage sofort löschen
+    private func safeClean() {
+        let items = model.findings.filter { $0.safety == .safe }.flatMap { f in f.items.filter { f.preselect.contains(ObjectIdentifier($0)) } }
+        guard !items.isEmpty else { return }
+        let size = items.reduce(Int64(0)) { $0 + $1.size }
+        let alert = NSAlert()
+        alert.messageText = "\(Fmt.gb(size)) ohne Risiko freimachen?"
+        alert.informativeText = "Caches und Build-Daten, die Programme selbst neu anlegen, werden sofort gelöscht. Deine eigenen Dateien bleiben unberührt."
+        alert.addButton(withTitle: "Aufräumen")
+        alert.addButton(withTitle: "Abbrechen")
+        NSApp.activate(ignoringOtherApps: true)
+        if alert.runModal() == .alertFirstButtonReturn { model.deletePermanently(items) }
     }
 
     private func show(_ s: Pane) {
