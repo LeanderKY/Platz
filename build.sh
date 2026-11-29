@@ -7,7 +7,13 @@ xcodebuild -project Platz.xcodeproj -scheme Platz -configuration Release -derive
   CODE_SIGN_IDENTITY="-" build
 APP=build/Build/Products/Release/Platz.app
 ID=$(security find-identity -v -p codesigning | awk -F'"' '/Apple Development/{print $2; exit}')
-if [ -n "$ID" ]; then codesign --force --deep --sign "$ID" "$APP"; fi
+if [ -n "$ID" ]; then
+  # Erst das Widget (behält seine Sandbox-Berechtigung), dann die App
+  for EXT in "$APP"/Contents/PlugIns/*.appex; do
+    [ -d "$EXT" ] && codesign --force --sign "$ID" --preserve-metadata=identifier,entitlements,flags "$EXT"
+  done
+  codesign --force --sign "$ID" --preserve-metadata=identifier,entitlements,flags "$APP"
+fi
 mkdir -p dist
 rm -rf dist/Platz.app && cp -R "$APP" dist/
 (cd dist && rm -f Platz.zip && ditto -c -k --keepParent Platz.app Platz.zip)

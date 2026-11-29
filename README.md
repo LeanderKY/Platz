@@ -18,6 +18,8 @@ Native Mac-App (SwiftUI, macOS 14+), die in ~10 Sekunden zeigt, was den Mac fül
 - **Ordner oder Laufwerk scannen**: z. B. eine externe SSD
 - **Menüleiste**: freier Speicher immer sichtbar, Mitteilung unter 8 GB frei, stilles Nachscannen alle 6 Stunden
 - **Vorschau**: Leertaste in der Dateiliste
+- **Widget**: freier Speicher als Ring auf dem Schreibtisch
+- **Updates**: Platz aktualisiert sich selbst von GitHub (gleiche Signatur geprüft)
 
 Alles geht zuerst in den Papierkorb. Endgültig löschen gibt es nur für Daten, die sich selbst neu erstellen.
 
