@@ -280,10 +280,11 @@ final class AppModel {
         let batch = UUID()
         toast = "Lösche \(list.count == 1 ? "„\(list[0].displayName)“" : "\(list.count) Einträge") …"
         Task.detached(priority: .userInitiated) {
-            var ok: [Int] = []
+            var removed: [Int] = []
             for (i, u) in urls.enumerated() {
-                if (try? FileManager.default.removeItem(at: u)) != nil { ok.append(i) }
+                if (try? FileManager.default.removeItem(at: u)) != nil { removed.append(i) }
             }
+            let ok = removed
             await MainActor.run {
                 var bytes: Int64 = 0
                 for i in ok {
