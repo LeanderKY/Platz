@@ -16,9 +16,7 @@ enum Duplicates {
         root.forEachFile { f in
             guard f.size >= minSize else { return }
             let p = f.path
-            // App bundles and system data are full of identical files that belong together.
-            if p.contains(".app/") || p.contains("/Library/") || p.contains("/node_modules/") || p.contains("/.git/")
-                || p.contains(".photoslibrary/") || p.contains("/.venv/") || p.contains("/site-packages/") { return }
+            guard isUserContent(f) else { return }
             bySize[f.size, default: []].append(f)
         }
         let candidates = bySize.values.filter { $0.count > 1 }
@@ -48,6 +46,25 @@ enum Duplicates {
         }
         progress(1, "")
         return groups.sorted { $0.wasted > $1.wasted }
+    }
+
+    /// Nur eigene Dateien: Videos, Fotos, Musik, Dokumente, Archive – nicht in Programmen, versteckten Ordnern,
+    /// Bibliotheken oder Build-Ordnern (dort gehören gleiche Dateien zusammen, z. B. server.jar in zwei Minecraft-Servern).
+    static func isUserContent(_ f: Node) -> Bool {
+        guard let kind = Kind.forExtension(f.ext), [.media, .audio, .documents, .archives].contains(kind) else { return false }
+        let p = f.path
+        let blocked = [".app/", "/Library/", "/node_modules/", ".photoslibrary/", "/site-packages/", "/build/", "/libraries/",
+                       "/DerivedData/", "/caches/", "/Caches/", "/gradle-cache/", "/versions/", "/Pods/", "/vendor/", "/dist/"]
+        if blocked.contains(where: p.contains) { return false }
+        // Versteckte Ordner (.git, .cache, .codex …)
+        if p.split(separator: "/").dropLast().contains(where: { $0.hasPrefix(".") }) { return false }
+        return true
+    }
+
+    /// Offensichtliche Kopie: „Datei (1).zip“, „Kopie“, oder liegt in Downloads, während eine andere Kopie woanders liegt.
+    static func isObviousCopy(_ f: Node, keeper: Node) -> Bool {
+        if f.name.range(of: #"(\s\d+|\s?\(\d+\)|[ _-]?[Kk]opie|[ _-]?copy)(\.\w+)?$"#, options: .regularExpression) != nil { return true }
+        return f.path.contains("/Downloads/") && !keeper.path.contains("/Downloads/")
     }
 
     /// First and last 64 KB plus the middle, enough to tell most different files apart cheaply.

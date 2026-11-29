@@ -142,3 +142,35 @@ final class ProtectionTests: XCTestCase {
         XCTAssertFalse(model.isProtected(hidden))
     }
 }
+
+final class DuplicateRuleTests: XCTestCase {
+    /// Bäume festhalten: parent ist weak, wie im echten Scan hält der Elternordner die Kinder
+    private var keepAlive: [Node] = []
+
+    private func file(_ path: String) -> Node {
+        var parent: Node? = nil
+        var parts = path.split(separator: "/").map(String.init)
+        let name = parts.removeLast()
+        let root = Node(name: "/" + parts.removeFirst(), isDirectory: true)
+        parent = root
+        keepAlive.append(root)
+        for p in parts { let n = Node(name: p, isDirectory: true); n.parent = parent; parent?.children.append(n); parent = n }
+        let f = Node(name: name, isDirectory: false); f.parent = parent; parent?.children.append(f)
+        return f
+    }
+
+    func testOnlyUserContentOutsideProjectInfrastructure() {
+        XCTAssertTrue(Duplicates.isUserContent(file("/Users/x/Downloads/ENGLISCH.zip")))
+        XCTAssertTrue(Duplicates.isUserContent(file("/Users/x/Movies/Ferien.mov")))
+        XCTAssertFalse(Duplicates.isUserContent(file("/Users/x/Projects/davidsboden/server/server.jar")), "jar ist keine eigene Datei")
+        XCTAssertFalse(Duplicates.isUserContent(file("/Users/x/.codex/packages/bin/archive.zip")), "versteckte Ordner")
+        XCTAssertFalse(Duplicates.isUserContent(file("/Users/x/Projects/app/build/out.png")), "Build-Ordner")
+    }
+
+    func testObviousCopies() {
+        let keep = file("/Users/x/Downloads/ENGLISCH.zip")
+        XCTAssertTrue(Duplicates.isObviousCopy(file("/Users/x/Downloads/ENGLISCH (1).zip"), keeper: keep))
+        XCTAssertTrue(Duplicates.isObviousCopy(file("/Users/x/Documents/Bericht Kopie.pdf"), keeper: file("/Users/x/Documents/Bericht.pdf")))
+        XCTAssertFalse(Duplicates.isObviousCopy(file("/Users/x/Developer/scans/scan_a_1.png"), keeper: file("/Users/x/Developer/kandidaten/scan_a_1.png")))
+    }
+}

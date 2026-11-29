@@ -18,7 +18,7 @@ struct DuplicatesView: View {
             VStack(alignment: .leading, spacing: 20) {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Duplikate").font(.system(size: 30, weight: .semibold, design: .rounded))
-                    Text("Findet Dateien mit exakt gleichem Inhalt, egal wie sie heissen. Platz vergleicht Byte für Byte und schlägt vor, welche Kopie bleibt.")
+                    Text("Findet eigene Dateien (Videos, Fotos, Musik, Dokumente, Archive) mit exakt gleichem Inhalt, egal wie sie heissen. Programme, Projekt-Bibliotheken und versteckte Ordner bleiben aussen vor. Vorgemerkt sind nur offensichtliche Kopien wie „Datei (1).zip“.")
                         .foregroundStyle(.secondary)
                 }
                 HStack(spacing: 14) {
@@ -90,7 +90,8 @@ struct DuplicatesView: View {
                 marked = []
                 for g in found {
                     let keep = Duplicates.suggestedKeeper(g)
-                    for f in g.files where f !== keep { marked.insert(ObjectIdentifier(f)) }
+                    // Nur offensichtliche Kopien vormerken, den Rest entscheidest du selbst
+                    for f in g.files where f !== keep && Duplicates.isObviousCopy(f, keeper: keep) { marked.insert(ObjectIdentifier(f)) }
                 }
                 running = false
                 searched = true
