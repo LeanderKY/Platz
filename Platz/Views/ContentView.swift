@@ -40,7 +40,8 @@ struct ContentView: View {
             .animation(.easeInOut(duration: 0.3), value: model.phase)
         }
         .onAppear {
-            if model.phase == .idle { model.startScan() }
+            // Beim ersten Mal zuerst erklären, warum macOS gleich nach Zugriff fragt
+            if model.phase == .idle && UserDefaults.standard.bool(forKey: "didScanOnce") { model.startScan() }
         }
     }
 
@@ -93,18 +94,43 @@ struct SidebarFooter: View {
 struct WelcomeView: View {
     @Environment(AppModel.self) private var model
     var body: some View {
-        VStack(spacing: 18) {
-            Image(systemName: "internaldrive")
-                .font(.system(size: 54, weight: .light))
-                .foregroundStyle(.tint)
-            Text("Platz").font(.largeTitle.weight(.semibold))
-            Text("Sieh in Sekunden, was deinen Mac füllt, und räum sicher auf.")
-                .foregroundStyle(.secondary)
-            Button("Mac scannen") { model.startScan() }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
+        VStack(spacing: 22) {
+            Image(nsImage: NSApp.applicationIconImage)
+                .resizable()
+                .frame(width: 96, height: 96)
+            VStack(spacing: 8) {
+                Text("Platz").font(.largeTitle.weight(.semibold))
+                Text("Sieh in Sekunden, was deinen Mac füllt, und räum sicher auf.")
+                    .font(.title3)
+                    .foregroundStyle(.secondary)
+            }
+            VStack(alignment: .leading, spacing: 12) {
+                point("lock.shield", "Alles bleibt auf deinem Mac", "Platz liest nur Grössen und Namen. Nichts wird hochgeladen.")
+                point("hand.raised", "macOS fragt gleich nach Zugriff", "Für Schreibtisch, Dokumente und Downloads. Erlaube es, sonst fehlen diese Ordner in der Übersicht.")
+                point("arrow.uturn.backward", "Nichts geht verloren", "Alles landet zuerst im Papierkorb und lässt sich unter Verlauf zurückholen.")
+            }
+            .frame(maxWidth: 440)
+            .padding(.vertical, 6)
+            Button("Mac scannen") {
+                UserDefaults.standard.set(true, forKey: "didScanOnce")
+                model.startScan()
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.large)
+            .keyboardShortcut(.defaultAction)
         }
+        .padding(40)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private func point(_ symbol: String, _ title: String, _ text: String) -> some View {
+        HStack(alignment: .top, spacing: 14) {
+            Image(systemName: symbol).font(.title3).foregroundStyle(.tint).frame(width: 28)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.headline)
+                Text(text).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
+        }
     }
 }
 

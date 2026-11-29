@@ -133,6 +133,7 @@ final class AppModel {
 
     func startScan() {
         guard phase != .scanning else { return }
+        UserDefaults.standard.set(true, forKey: "didScanOnce")
         hasFullDiskAccess = Self.checkFullDiskAccess()
         phase = .scanning
         _cancel = false

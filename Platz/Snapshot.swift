@@ -9,6 +9,13 @@ enum Snapshot {
         let panes = (ProcessInfo.processInfo.environment["PLATZ_PANES"] ?? "overview,cleanup,map,files,duplicates,organize,history")
             .split(separator: ",").compactMap { Pane(rawValue: String($0)) }
         Task { @MainActor in
+            if ProcessInfo.processInfo.environment["PLATZ_WELCOME"] != nil {
+                try? await Task.sleep(for: .milliseconds(1500))
+                capture(to: dir + "/welcome.png")
+                NSApp.terminate(nil)
+                return
+            }
+            if AppModel.shared.phase == .idle { AppModel.shared.startScan() }
             while AppModel.shared.phase != .done { try? await Task.sleep(for: .milliseconds(200)) }
             for p in panes {
                 AppModel.shared.section = p
