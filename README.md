@@ -1,0 +1,24 @@
+# Platz
+
+Native Mac-App (SwiftUI, macOS 14+), die in ~10 Sekunden zeigt, was den Mac füllt, und sicher aufräumt.
+
+- **Übersicht**: freier Speicher, Speicher nach Art (Programme, Entwicklung, KI-Modelle …), grösste Ordner
+- **Aufräumen**: Funde nach Risiko (ohne Risiko / kurz prüfen / deine Dateien) – Caches, Xcode-Daten, node_modules, .venv, Build-Ordner, Installer, alte App-Versionen, lange nicht geöffnete Programme, KI-Modelle, grosse Videos, versteckte Reste
+- **Karte**: Treemap über zwei Ebenen, hineinzoomen, Rechtsklick → Finder / Papierkorb
+- **Dateien**: Suche mit Syntax (`video >500mb alt:1j in:downloads`), Mehrfachauswahl, in Ordner verschieben
+- **Duplikate**: gleicher Inhalt (SHA-256), schlägt vor, welche Kopie bleibt
+- **Ordnen**: Downloads/Schreibtisch nach Art in Unterordner (Bildschirmfotos nach Monat, GPX → Routen), auch automatisch
+- **Verlauf**: alles Verschobene und Weggeworfene lässt sich zurückholen
+- **Menüleiste**: freier Speicher immer sichtbar
+
+Alles geht zuerst in den Papierkorb. Endgültig löschen gibt es nur für Daten, die sich selbst neu erstellen.
+
+## Bauen
+
+    ./build.sh            # dist/Platz.app + dist/Platz.zip
+    ./build.sh install    # zusätzlich nach /Applications
+
+Scanner: `fts` parallel über alle Kerne (2,3 Mio. Dateien in ~10 s, ~100 MB RAM). Ohne Festplattenvollzugriff
+werden App-Container übersprungen, weil macOS sonst pro Ordner nachfragt und blockiert.
+
+Debug: `PLATZ_SNAPSHOT=/ordner Platz.app/Contents/MacOS/Platz` speichert jede Ansicht als PNG.

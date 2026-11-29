@@ -1,0 +1,292 @@
+import SwiftUI
+
+struct OverviewView: View {
+    @Environment(AppModel.self) private var model
+    @State private var confirmSafe = false
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 26) {
+                header
+                CapacityBar(volume: model.volume, kindBytes: model.kindBytes, unscanned: model.unscannedBytes, height: 26)
+                    .id(model.treeVersion)
+                legend
+                actionCards
+                biggestFolders
+                footer
+            }
+            .pageFrame()
+        }
+        .navigationTitle("Übersicht")
+        .toolbar {
+            ToolbarItem {
+                Button { model.startScan() } label: { Label("Neu scannen", systemImage: "arrow.clockwise") }
+                    .help("Neu scannen (⌘R)")
+            }
+        }
+        .sheet(isPresented: $confirmSafe) { SafeCleanSheet() }
+    }
+
+    private var header: some View {
+        HStack(alignment: .lastTextBaseline) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(model.volume.name)
+                    .font(.headline)
+                    .foregroundStyle(.secondary)
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    Text(Fmt.gb(model.volume.freeImportant))
+                        .font(.system(size: 52, weight: .semibold, design: .rounded).monospacedDigit())
+                        .contentTransition(.numericText())
+                    Text("frei von \(Fmt.gb(model.volume.total))")
+                        .font(.title2)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            Spacer()
+            if model.volume.freeFraction < 0.05 {
+                Label("Fast voll", systemImage: "exclamationmark.triangle.fill")
+                    .font(.callout.weight(.medium))
+                    .foregroundStyle(.orange)
+            }
+        }
+        .animation(.snappy, value: model.volume.freeImportant)
+    }
+
+    private var legend: some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 170), spacing: 10)], alignment: .leading, spacing: 10) {
+            ForEach(Kind.allCases.filter { model.kindBytes[$0.rawValue] > 50_000_000 }.sorted { model.kindBytes[$0.rawValue] > model.kindBytes[$1.rawValue] }) { k in
+                Button {
+                    model.filesQuery = FileQuery.word(for: k) + " >50mb"
+                    model.section = .files
+                } label: {
+                    HStack(spacing: 10) {
+                        Image(systemName: k.symbol)
+                            .foregroundStyle(k.color)
+                            .frame(width: 22)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(k.title).font(.callout)
+                            Text(Fmt.gb(model.kindBytes[k.rawValue])).font(.callout.weight(.semibold).monospacedDigit())
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    .padding(10)
+                    .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help("\(k.title) in der Dateiliste zeigen")
+            }
+            if model.unscannedBytes > 1_000_000_000 {
+                HStack(spacing: 10) {
+                    Image(systemName: "lock").foregroundStyle(.secondary).frame(width: 22)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text("System & geschützt").font(.callout)
+                        Text(Fmt.gb(model.unscannedBytes)).font(.callout.weight(.semibold).monospacedDigit())
+                    }
+                    Spacer(minLength: 0)
+                }
+                .padding(10)
+                .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .help("macOS, Schnappschüsse, Daten anderer Apps und Bereiche ohne Zugriff")
+            }
+        }
+    }
+
+    private var actionCards: some View {
+        HStack(alignment: .top, spacing: 14) {
+            Card {
+                VStack(alignment: .leading, spacing: 10) {
+                    Label("Aufräumen", systemImage: "sparkles").font(.headline).foregroundStyle(.tint)
+                    Text("Bis zu \(Fmt.gb(model.reclaimable))")
+                        .font(.system(size: 30, weight: .semibold, design: .rounded))
+                    Text("\(Fmt.gb(model.reclaimableSafe)) davon ganz ohne Risiko: Caches und Build-Daten, die sich selbst neu erstellen.")
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    HStack {
+                        Button("Sicheres jetzt aufräumen…") { confirmSafe = true }
+                            .buttonStyle(.borderedProminent)
+                            .disabled(model.reclaimableSafe == 0)
+                        Button("Alles ansehen") { model.section = .cleanup }
+                    }
+                    .padding(.top, 4)
+                }
+            }
+            VStack(spacing: 14) {
+                Card {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Label("Papierkorb", systemImage: "trash").font(.headline)
+                            Text(model.trashSize > 0 ? Fmt.gb(model.trashSize) : "leer")
+                                .font(.title2.weight(.semibold).monospacedDigit())
+                            if model.trashSize > 0 {
+                                Text("Erst beim Leeren wirklich frei").font(.caption).foregroundStyle(.secondary)
+                            }
+                        }
+                        Spacer()
+                        Button("Leeren…") { confirmEmptyTrash() }
+                            .disabled(model.trashSize == 0)
+                    }
+                }
+                Card {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Label("Downloads", systemImage: "arrow.down.circle").font(.headline)
+                            let n = Organizer.plan(folder: URL(fileURLWithPath: model.home + "/Downloads")).count
+                            Text(n == 0 ? "aufgeräumt" : "\(n) lose Dateien")
+                                .font(.title2.weight(.semibold).monospacedDigit())
+                        }
+                        Spacer()
+                        Button("Ordnen") { model.section = .organize }
+                    }
+                }
+            }
+            .frame(width: 300)
+        }
+    }
+
+    private var biggestFolders: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            SectionHeader(title: "Grösste Ordner", subtitle: "Antippen öffnet die Karte an dieser Stelle.")
+            let top = topFolders()
+            let maxSize = Double(top.first?.size ?? 1)
+            VStack(spacing: 0) {
+                ForEach(Array(top.enumerated()), id: \.element.id) { i, n in
+                    Button {
+                        model.mapFocus = n
+                        model.section = .map
+                    } label: {
+                        HStack(spacing: 12) {
+                            NodeIcon(node: n, size: 22)
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(n.displayName).lineLimit(1)
+                                Text(Fmt.homeRelative(n.parent?.path ?? "")).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                            }
+                            .frame(width: 260, alignment: .leading)
+                            ProportionBar(fraction: Double(n.size) / maxSize, color: n.kind.color)
+                            Text(Fmt.gb(n.size))
+                                .font(.callout.monospacedDigit())
+                                .frame(width: 70, alignment: .trailing)
+                        }
+                        .padding(.vertical, 8)
+                        .padding(.horizontal, 12)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    if i < top.count - 1 { Divider().padding(.leading, 46) }
+                }
+            }
+            .background(.background.secondary, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        }
+    }
+
+    private var footer: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("\(Fmt.count(model.scannedFiles)) Dateien · \(Fmt.gb(model.scannedBytes)) · in \(String(format: "%.1f", model.scanDuration).replacingOccurrences(of: ".", with: ",")) s gescannt")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            if let note = model.skippedNote {
+                HStack(spacing: 8) {
+                    Image(systemName: "lock.shield").foregroundStyle(.secondary)
+                    Text(note).font(.caption).foregroundStyle(.secondary)
+                    Button("Zugriff geben") { model.openFullDiskAccessSettings() }
+                        .controlSize(.small)
+                }
+            }
+        }
+    }
+
+    /// Folders two levels deep that hold the most, skipping containers that only wrap others.
+    private func topFolders() -> [Node] {
+        guard let root = model.root else { return [] }
+        var list: [Node] = []
+        for top in root.children {
+            for c in top.children where c.isDirectory {
+                // Library and Applications are too coarse; show what is inside.
+                if c.name == "Library" || c.name == "Developer" || c.name == "Documents" {
+                    list += c.children.filter { $0.isDirectory }
+                } else {
+                    list.append(c)
+                }
+            }
+        }
+        return Array(list.sorted { $0.size > $1.size }.prefix(10))
+    }
+
+    private func confirmEmptyTrash() {
+        let alert = NSAlert()
+        alert.messageText = "Papierkorb leeren?"
+        alert.informativeText = "\(Fmt.gb(model.trashSize)) werden endgültig gelöscht. Das lässt sich nicht rückgängig machen."
+        alert.addButton(withTitle: "Leeren")
+        alert.addButton(withTitle: "Abbrechen")
+        alert.buttons.first?.hasDestructiveAction = true
+        if alert.runModal() == .alertFirstButtonReturn { model.emptyTrash() }
+    }
+}
+
+/// One click for everything that rebuilds itself.
+struct SafeCleanSheet: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    @State private var permanently = true
+
+    var safeFindings: [Finding] { model.findings.filter { $0.safety == .safe } }
+    var items: [Node] { safeFindings.flatMap { f in f.items.filter { f.preselect.contains(ObjectIdentifier($0)) } } }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text("Sicheres aufräumen").font(.title2.weight(.semibold))
+            Text("Diese Daten legen Programme selbst wieder an. Deine eigenen Dateien bleiben unberührt.")
+                .foregroundStyle(.secondary)
+            VStack(spacing: 0) {
+                ForEach(safeFindings) { f in
+                    let sel = f.items.filter { f.preselect.contains(ObjectIdentifier($0)) }
+                    if !sel.isEmpty {
+                        HStack {
+                            Image(systemName: f.symbol).frame(width: 22).foregroundStyle(.tint)
+                            Text(f.title)
+                            Spacer()
+                            Text(Fmt.gb(sel.reduce(0) { $0 + $1.size })).monospacedDigit()
+                        }
+                        .padding(.vertical, 8)
+                        Divider()
+                    }
+                }
+            }
+            Toggle("Sofort löschen statt in den Papierkorb", isOn: $permanently)
+            Text(permanently ? "Der Platz ist sofort frei." : "Der Platz wird erst frei, wenn du den Papierkorb leerst.")
+                .font(.caption).foregroundStyle(.secondary)
+            HStack {
+                Spacer()
+                Button("Abbrechen") { dismiss() }
+                    .keyboardShortcut(.cancelAction)
+                Button("\(Fmt.gb(items.reduce(0) { $0 + $1.size })) aufräumen") {
+                    let list = items
+                    if permanently { model.deletePermanently(list) } else { model.trash(list) }
+                    dismiss()
+                }
+                .buttonStyle(.borderedProminent)
+                .keyboardShortcut(.defaultAction)
+                .disabled(items.isEmpty)
+            }
+        }
+        .padding(24)
+        .frame(width: 480)
+    }
+}
+
+extension FileQuery {
+    static func word(for k: Kind) -> String {
+        switch k {
+        case .apps: "apps"
+        case .dev: "dev"
+        case .ai: "ki"
+        case .media: "medien"
+        case .audio: "audio"
+        case .documents: "dokumente"
+        case .archives: "archive"
+        case .caches: "caches"
+        case .mail, .other: ""
+        }
+    }
+}

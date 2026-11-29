@@ -1,0 +1,47 @@
+name: Platz
+options:
+  bundleIdPrefix: app.platz
+  developmentLanguage: de
+  deploymentTarget:
+    macOS: "14.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    CODE_SIGN_STYLE: Manual
+    CODE_SIGN_IDENTITY: "-"
+    DEVELOPMENT_TEAM: ""
+    ENABLE_HARDENED_RUNTIME: NO
+    SWIFT_OPTIMIZATION_LEVEL: "-O"
+targets:
+  Platz:
+    type: application
+    platform: macOS
+    sources:
+      - path: Platz
+        excludes:
+          - Info.plist
+          - Platz.entitlements
+          - "**/.claude-flow/**"
+          - "**/*.jsonl"
+    info:
+      path: Platz/Info.plist
+      properties:
+        CFBundleDisplayName: Platz
+        CFBundleName: Platz
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        CFBundleDevelopmentRegion: de
+        LSApplicationCategoryType: public.app-category.utilities
+        NSHumanReadableCopyright: "Leander Kyvelos"
+    entitlements:
+      path: Platz/Platz.entitlements
+      properties:
+        com.apple.security.app-sandbox: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.platz.mac
+        GENERATE_INFOPLIST_FILE: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
