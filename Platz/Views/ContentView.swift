@@ -76,8 +76,22 @@ struct ContentView: View {
 
 struct SidebarFooter: View {
     @Environment(AppModel.self) private var model
+    @State private var updater = Updater.shared
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
+            if let v = updater.available {
+                VStack(alignment: .leading, spacing: 6) {
+                    Label("Platz \(v) ist da", systemImage: "arrow.down.circle.fill").font(.callout.weight(.semibold))
+                    if let p = updater.problem { Text(p).font(.caption).foregroundStyle(.red) }
+                    Button(updater.working ? "Wird aktualisiert …" : "Jetzt aktualisieren") { updater.install() }
+                        .buttonStyle(.borderedProminent)
+                        .controlSize(.small)
+                        .disabled(updater.working)
+                }
+                .padding(10)
+                .background(Color.accentColor.opacity(0.1), in: RoundedRectangle(cornerRadius: 10))
+                .padding(.bottom, 6)
+            }
             HStack(alignment: .firstTextBaseline) {
                 Text(Fmt.gb(model.volume.freeImportant))
                     .font(.headline.monospacedDigit())

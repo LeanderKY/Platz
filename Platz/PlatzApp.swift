@@ -40,7 +40,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         MainActor.assumeIsolated {
             AutoOrganizer.shared.restart()
             let env = ProcessInfo.processInfo.environment
-            if env["PLATZ_SNAPSHOT"] == nil && env["XCTestConfigurationFilePath"] == nil { FreeSpaceTicker.shared.start() }
+            if env["PLATZ_SNAPSHOT"] == nil && env["XCTestConfigurationFilePath"] == nil {
+                FreeSpaceTicker.shared.start()
+                Updater.shared.start()
+            }
             Snapshot.runIfRequested()
         }
     }
