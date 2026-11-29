@@ -196,6 +196,11 @@ struct ItemRow: View {
                     .truncationMode(.middle)
             }
             Spacer()
+            if let k = Knowledge.explain(node.path) {
+                Image(systemName: "info.circle")
+                    .foregroundStyle(.tertiary)
+                    .help(k.text + "\n" + k.verdict)
+            }
             Text(Fmt.bytes(node.size)).font(.callout.monospacedDigit()).foregroundStyle(.secondary)
             Button { model.reveal([node]) } label: { Image(systemName: "magnifyingglass.circle") }
                 .buttonStyle(.plain)

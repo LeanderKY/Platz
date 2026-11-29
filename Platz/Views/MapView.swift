@@ -188,7 +188,11 @@ struct MapView: View {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(t.label).font(.callout.weight(.medium)).lineLimit(1)
                     if let n = t.node {
-                        Text(Fmt.homeRelative(n.path)).font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                        if let k = Knowledge.explain(n.path) {
+                            Text(k.text + " " + k.verdict).font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.tail)
+                        } else {
+                            Text(Fmt.homeRelative(n.path)).font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                        }
                     }
                 }
                 Spacer()

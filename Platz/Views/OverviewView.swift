@@ -12,6 +12,7 @@ struct OverviewView: View {
                     .id(model.treeVersion)
                 legend
                 actionCards
+                GrowthCard()
                 biggestFolders
                 footer
             }
@@ -288,5 +289,96 @@ extension FileQuery {
         case .caches: "caches"
         case .mail, .other: ""
         }
+    }
+}
+
+/// Was seit dem letzten Scan dazugekommen ist – damit man sieht, was den Mac immer wieder füllt.
+struct GrowthCard: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .firstTextBaseline) {
+                SectionHeader(title: "Was ist gewachsen?", subtitle: subtitle)
+                Spacer()
+                if model.freeHistory.count >= 2 { FreeSparkline(points: model.freeHistory).frame(width: 180, height: 38) }
+            }
+            if model.growthSince == nil {
+                Card {
+                    Label("Ab jetzt merkt sich Platz bei jedem Scan die Ordnergrössen. Beim nächsten Mal siehst du hier, was dazugekommen ist – zum Beispiel ein Programm, das heimlich Gigabytes anlegt.", systemImage: "clock.badge.checkmark")
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                }
+            } else if model.growth.isEmpty {
+                Card {
+                    Label("Seit dem letzten Scan hat sich nichts Grosses verändert.", systemImage: "checkmark.circle")
+                        .foregroundStyle(.secondary)
+                }
+            } else {
+                VStack(spacing: 0) {
+                    let list = Array(model.growth.prefix(6))
+                    ForEach(Array(list.enumerated()), id: \.element.id) { i, g in
+                        Button {
+                            if let n = model.node(at: g.path) {
+                                model.mapFocus = n.isDirectory ? n : n.parent
+                                model.section = .map
+                            }
+                        } label: {
+                            HStack(spacing: 12) {
+                                Image(systemName: g.delta > 0 ? "arrow.up.right" : "arrow.down.right")
+                                    .foregroundStyle(g.delta > 0 ? Color.orange : Color.green)
+                                    .frame(width: 20)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text((g.path as NSString).lastPathComponent).lineLimit(1)
+                                    Text(Knowledge.explain(g.path)?.text ?? Fmt.homeRelative((g.path as NSString).deletingLastPathComponent))
+                                        .font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                                }
+                                Spacer()
+                                Text((g.delta > 0 ? "+" : "−") + Fmt.bytes(abs(g.delta)))
+                                    .font(.callout.weight(.semibold).monospacedDigit())
+                                    .foregroundStyle(g.delta > 0 ? Color.orange : Color.green)
+                                Text("jetzt " + Fmt.bytes(g.now)).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                                    .frame(width: 90, alignment: .trailing)
+                            }
+                            .padding(.vertical, 8).padding(.horizontal, 12)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        if i < list.count - 1 { Divider().padding(.leading, 44) }
+                    }
+                }
+                .background(.background.secondary, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            }
+        }
+    }
+
+    private var subtitle: String {
+        guard let d = model.growthSince else { return "Vergleicht jeden Scan mit dem letzten." }
+        let net = model.growth.reduce(Int64(0)) { $0 + $1.delta }
+        let f = RelativeDateTimeFormatter()
+        f.locale = Locale(identifier: "de_CH")
+        let when = f.localizedString(for: d, relativeTo: Date())
+        if net == 0 { return "Seit dem Scan \(when)." }
+        return "Seit dem Scan \(when): " + (net > 0 ? "+" : "−") + Fmt.bytes(abs(net)) + " in diesen Ordnern."
+    }
+}
+
+/// Freier Speicher über die letzten Scans
+struct FreeSparkline: View {
+    let points: [(Date, Int64)]
+    var body: some View {
+        GeometryReader { g in
+            let vals = points.map { Double($0.1) }
+            let lo = vals.min() ?? 0, hi = max((vals.max() ?? 1), lo + 1)
+            Path { p in
+                for (i, v) in vals.enumerated() {
+                    let x = g.size.width * CGFloat(i) / CGFloat(max(1, vals.count - 1))
+                    let y = g.size.height * (1 - CGFloat((v - lo) / (hi - lo)))
+                    if i == 0 { p.move(to: .init(x: x, y: y)) } else { p.addLine(to: .init(x: x, y: y)) }
+                }
+            }
+            .stroke(Color.accentColor, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+        }
+        .help("Freier Speicher bei den letzten \(points.count) Scans")
     }
 }

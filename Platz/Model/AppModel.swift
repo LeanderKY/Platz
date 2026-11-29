@@ -99,6 +99,10 @@ final class AppModel {
     var mapFocus: Node?
     /// Set by the overview to pre-filter the file list.
     var filesQuery = ""
+    /// Was seit dem letzten Scan gewachsen ist
+    var growth: [Growth] = []
+    var growthSince: Date?
+    var freeHistory: [(Date, Int64)] = []
     /// Bumped whenever the tree changes, so views recompute.
     var treeVersion = 0
 
@@ -155,11 +159,19 @@ final class AppModel {
             }
             let findings = FindingsEngine.run(root: tree, home: NSHomeDirectory())
             let s = progress.snapshot
+            let snap = SnapshotStore.make(root: tree, volume: VolumeInfo.current())
+            let prev = SnapshotStore.previous(before: snap.date)
+            SnapshotStore.save(snap)
+            let growth = prev.map { SnapshotStore.growth(from: $0, to: snap) } ?? []
+            let history = SnapshotStore.freeHistory()
             await MainActor.run {
                 guard let self else { return }
                 self.progressTimer?.invalidate()
                 self.root = tree
                 self.findings = findings
+                self.growth = growth
+                self.growthSince = prev?.date
+                self.freeHistory = history
                 self.kindBytes = s.kinds
                 self.scannedFiles = s.files
                 self.scannedBytes = s.bytes

@@ -29,6 +29,8 @@ final class ScanProgress: @unchecked Sendable {
 enum Scanner {
     /// Files smaller than this are only counted, not kept as nodes.
     static let keepFileThreshold: Int64 = 100 * 1024
+    /// SF_DATALESS: Inhalt liegt nur in der Cloud
+    static let datalessFlag: UInt32 = 0x40000000
     /// Folders smaller than this lose their children after scanning.
     static let pruneFolderThreshold: Int64 = 2 * 1024 * 1024
     /// Folders whose insides never matter for cleaning.
@@ -94,7 +96,7 @@ enum Scanner {
             let mode = st.st_mode & S_IFMT
             if mode == S_IFLNK { continue }
             if mode == S_IFDIR {
-                if skip.contains(item.path) { continue }
+                if skip.contains(item.path) || (st.st_flags & UInt32(datalessFlag)) != 0 { continue }
                 let z = self.zone(forPath: item.path, name: name, parentZone: zone)
                 let splitMore = depth < 2 && (name == "Library" || name == "Application Support" || name == "Containers"
                                              || name == "Group Containers" || name == "Developer" || name == "Projects"
@@ -167,7 +169,9 @@ enum Scanner {
             case FTS_D:
                 let name = ftsName(ent)
                 let isRoot = stack.isEmpty
-                if !isRoot, !skip.isEmpty, skip.contains(String(cString: ent.pointee.fts_path)) {
+                // Nur in der Cloud gespeicherte Ordner (iCloud, Google Drive) würden beim Öffnen heruntergeladen
+                let dataless = ((ent.pointee.fts_statp?.pointee.st_flags ?? 0) & UInt32(Scanner.datalessFlag)) != 0
+                if !isRoot, dataless || (!skip.isEmpty && skip.contains(String(cString: ent.pointee.fts_path))) {
                     fts_set(fts, ent, FTS_SKIP)
                     // fts still reports a post-order visit; a shared entry makes it a no-op.
                     if let owner = stack.last { stack.append(owner) }
