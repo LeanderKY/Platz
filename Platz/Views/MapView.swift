@@ -239,8 +239,10 @@ struct MapView: View {
             Button("Im Finder zeigen") { model.reveal([n]) }
             if !n.isDirectory || n.isPackage { Button("Öffnen") { model.open(n) } }
             if n.isDirectory && !n.children.isEmpty { Button("Hineinzoomen") { current = n } }
-            Divider()
-            Button("In den Papierkorb…") { trashCandidate = n }
+            if !model.isProtected(n) {
+                Divider()
+                Button("In den Papierkorb…") { trashCandidate = n }
+            }
         }
     }
 }

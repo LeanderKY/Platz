@@ -270,12 +270,31 @@ final class AppModel {
 
     struct ActionResult { var done: Int; var bytes: Int64; var failed: [String] }
 
+    /// Ordner, die nie weggeworfen werden dürfen (Benutzerordner, seine Standardordner, die Library und ihre Hauptordner)
+    func isProtected(_ n: Node) -> Bool {
+        let p = n.path
+        if n.parent == nil || n.parent?.parent == nil { return true } // virtuelle Wurzel und die gescannten Startordner
+        if p == home || p == "/Applications" || p == "/" { return true }
+        let standard = ["Desktop", "Documents", "Downloads", "Library", "Movies", "Music", "Pictures", "Public", "Applications", "Sites", ".Trash"]
+        if standard.contains(where: { p == home + "/" + $0 }) { return true }
+        // Direkte Unterordner der Library (Caches, Application Support, Preferences, Keychains …), Inhalte dürfen weg
+        if (p as NSString).deletingLastPathComponent == home + "/Library" { return true }
+        // Diese App selbst
+        if Bundle.main.bundlePath.hasPrefix(p + "/") || Bundle.main.bundlePath == p { return true }
+        return false
+    }
+
     /// Moves items to the Trash (undoable).
     @discardableResult
     func trash(_ nodes: [Node]) -> ActionResult {
         let batch = UUID()
         var res = ActionResult(done: 0, bytes: 0, failed: [])
-        for n in uniqueTopmost(nodes) {
+        let blocked = nodes.filter(isProtected)
+        if !blocked.isEmpty {
+            showToast("„\(blocked[0].displayName)“ ist ein Systemordner und bleibt, wo er ist")
+            if blocked.count == nodes.count { return res }
+        }
+        for n in uniqueTopmost(nodes.filter { !isProtected($0) }) {
             let url = n.url
             do {
                 var out: NSURL?
@@ -299,7 +318,7 @@ final class AppModel {
 
     /// Deletes items for good. Only offered for things that rebuild themselves. Runs in the background (big folders take seconds).
     func deletePermanently(_ nodes: [Node]) {
-        let list = uniqueTopmost(nodes)
+        let list = uniqueTopmost(nodes.filter { !isProtected($0) })
         guard !list.isEmpty else { return }
         let urls = list.map(\.url)
         let batch = UUID()
@@ -329,7 +348,7 @@ final class AppModel {
         let batch = UUID()
         var res = ActionResult(done: 0, bytes: 0, failed: [])
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        for n in uniqueTopmost(nodes) {
+        for n in uniqueTopmost(nodes.filter { !isProtected($0) }) {
             let src = n.url
             let dst = Organizer.freeName(in: folder, for: src.lastPathComponent)
             do {
