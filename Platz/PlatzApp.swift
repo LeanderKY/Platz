@@ -1,5 +1,6 @@
 import SwiftUI
 import ServiceManagement
+import UserNotifications
 
 @main
 struct PlatzApp: App {
@@ -38,7 +39,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         MainActor.assumeIsolated {
             AutoOrganizer.shared.restart()
-            FreeSpaceTicker.shared.start()
+            if ProcessInfo.processInfo.environment["PLATZ_SNAPSHOT"] == nil { FreeSpaceTicker.shared.start() }
             Snapshot.runIfRequested()
         }
     }
@@ -46,15 +47,57 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 }
 
-/// Keeps the free-space number in the menu bar current.
+/// Keeps the free-space number in the menu bar current and warns when the disk runs full.
 @MainActor
-final class FreeSpaceTicker {
+final class FreeSpaceTicker: NSObject, UNUserNotificationCenterDelegate {
     static let shared = FreeSpaceTicker()
     private var timer: Timer?
+    /// Unter dieser Grenze meldet sich Platz (höchstens alle 3 Stunden).
+    static let warnBelow: Int64 = 8_000_000_000
+
     func start() {
+        UNUserNotificationCenter.current().delegate = self
         timer = Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { _ in
-            MainActor.assumeIsolated { AppModel.shared.volume = VolumeInfo.current() }
+            MainActor.assumeIsolated { FreeSpaceTicker.shared.tick() }
         }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 20) { FreeSpaceTicker.shared.tick() }
+    }
+
+    private func tick() {
+        let model = AppModel.shared
+        model.volume = VolumeInfo.current()
+        guard UserDefaults.standard.object(forKey: "lowSpaceWarning") as? Bool ?? true else { return }
+        let free = model.volume.freeImportant
+        guard free > 0, free < Self.warnBelow else { return }
+        let last = UserDefaults.standard.double(forKey: "lastLowSpaceWarning")
+        guard Date().timeIntervalSince1970 - last > 3 * 3600 else { return }
+        UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: "lastLowSpaceWarning")
+        let center = UNUserNotificationCenter.current()
+        center.requestAuthorization(options: [.alert, .sound]) { ok, _ in
+            guard ok else { return }
+            Task { @MainActor in
+                let content = UNMutableNotificationContent()
+                content.title = "Nur noch \(Fmt.gb(free)) frei"
+                content.body = model.reclaimableSafe > 0
+                    ? "\(Fmt.gb(model.reclaimableSafe)) lassen sich ohne Risiko freimachen. Antippen zum Aufräumen."
+                    : "Antippen, um zu sehen, was den Mac füllt."
+                content.sound = .default
+                try? await center.add(UNNotificationRequest(identifier: "lowspace", content: content, trigger: nil))
+            }
+        }
+    }
+
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+        await MainActor.run {
+            AppModel.shared.section = .cleanup
+            NSApp.activate(ignoringOtherApps: true)
+            for w in NSApp.windows where w.identifier?.rawValue.contains("main") ?? false { w.makeKeyAndOrderFront(nil) }
+            if AppModel.shared.phase == .idle { AppModel.shared.startScan() }
+        }
+    }
+
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
+        [.banner, .sound]
     }
 }
 

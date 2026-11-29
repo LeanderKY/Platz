@@ -85,6 +85,15 @@ struct OrganizeView: View {
                         }
                     }
                     .toggleStyle(.switch)
+                    Toggle(isOn: Binding(get: { UserDefaults.standard.object(forKey: "lowSpaceWarning") as? Bool ?? true },
+                                         set: { UserDefaults.standard.set($0, forKey: "lowSpaceWarning") })) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Warnen, wenn der Speicher knapp wird")
+                            Text("Unter 8 GB frei meldet sich Platz mit einer Mitteilung (höchstens alle 3 Stunden).")
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                    .toggleStyle(.switch)
                     Toggle(isOn: Binding(get: { loginItem }, set: { on in LoginItem.set(on); loginItem = LoginItem.isEnabled })) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Platz bei der Anmeldung starten")
