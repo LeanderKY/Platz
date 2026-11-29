@@ -1,5 +1,6 @@
 import SwiftUI
 import UniformTypeIdentifiers
+import QuickLook
 
 struct FileRow: Identifiable {
     let id: ObjectIdentifier
@@ -20,6 +21,7 @@ struct FilesView: View {
     @State private var selection = Set<ObjectIdentifier>()
     @State private var sortOrder = [KeyPathComparator(\FileRow.size, order: .reverse)]
     @State private var showHelp = false
+    @State private var preview: URL?
 
     static let presets: [(String, String)] = [
         ("Grösser als 1 GB", ">1gb"),
@@ -79,7 +81,10 @@ struct FilesView: View {
                 let nodes = rows.filter { ids.contains($0.id) }.map(\.node)
                 if !nodes.isEmpty {
                     Button("Im Finder zeigen") { model.reveal(nodes) }
-                    if nodes.count == 1 { Button("Öffnen") { model.open(nodes[0]) } }
+                    if nodes.count == 1 {
+                        Button("Vorschau (Leertaste)") { preview = nodes[0].url }
+                        Button("Öffnen") { model.open(nodes[0]) }
+                    }
                     Button("In neuen Ordner verschieben…") { moveToFolder(nodes) }
                     Divider()
                     Button("In den Papierkorb") { model.trash(nodes); recompute() }
@@ -89,6 +94,12 @@ struct FilesView: View {
                 model.reveal(nodes)
             }
             .onChange(of: sortOrder) { _, o in rows.sort(using: o) }
+            .onKeyPress(.space) {
+                guard let first = selectedNodes.first else { return .ignored }
+                preview = preview == nil ? first.url : nil
+                return .handled
+            }
+            .quickLookPreview($preview)
             Divider()
             HStack(spacing: 12) {
                 Text(matchCount > rows.count ? "\(Fmt.count(rows.count)) von \(Fmt.count(matchCount)) Treffern · \(Fmt.gb(total))" : "\(Fmt.count(matchCount)) Treffer · \(Fmt.gb(total))")
