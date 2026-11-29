@@ -283,6 +283,10 @@ struct MenuBarPanel: View {
                 Text("von \(Fmt.gb(model.volume.total))").font(.caption).foregroundStyle(.secondary)
             }
             ProportionBar(fraction: 1 - model.volume.freeFraction, color: model.volume.freeFraction < 0.05 ? .orange : .accentColor)
+            if let d = model.daysUntilFull, d < 60 {
+                Label(d < 1.5 ? "Bei diesem Tempo morgen voll" : "In ~\(Int(d.rounded())) Tagen voll", systemImage: "chart.line.downtrend.xyaxis")
+                    .font(.callout).foregroundStyle(d < 14 ? Color.orange : Color.secondary)
+            }
             if model.phase == .done, model.reclaimableSafe > 0 {
                 Text("\(Fmt.gb(model.reclaimableSafe)) lassen sich ohne Risiko freimachen.")
                     .font(.callout).foregroundStyle(.secondary)

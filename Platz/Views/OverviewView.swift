@@ -44,10 +44,18 @@ struct OverviewView: View {
                 }
             }
             Spacer()
-            if model.volume.freeFraction < 0.05 {
-                Label("Fast voll", systemImage: "exclamationmark.triangle.fill")
-                    .font(.callout.weight(.medium))
-                    .foregroundStyle(.orange)
+            VStack(alignment: .trailing, spacing: 4) {
+                if model.volume.freeFraction < 0.05 {
+                    Label("Fast voll", systemImage: "exclamationmark.triangle.fill")
+                        .font(.callout.weight(.medium))
+                        .foregroundStyle(.orange)
+                }
+                if let d = model.daysUntilFull, d < 120 {
+                    Text(d < 1.5 ? "Bei diesem Tempo morgen voll" : "Bei diesem Tempo in ~\(Int(d.rounded())) Tagen voll")
+                        .font(.callout)
+                        .foregroundStyle(d < 14 ? Color.orange : Color.secondary)
+                        .help("Aus dem freien Speicher deiner letzten Scans hochgerechnet")
+                }
             }
         }
         .animation(.snappy, value: model.volume.freeImportant)

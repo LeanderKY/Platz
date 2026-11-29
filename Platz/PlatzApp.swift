@@ -54,6 +54,7 @@ final class FreeSpaceTicker: NSObject, UNUserNotificationCenterDelegate {
     private var timer: Timer?
     /// Unter dieser Grenze meldet sich Platz (höchstens alle 3 Stunden).
     static let warnBelow: Int64 = 8_000_000_000
+    private let launched = Date()
 
     func start() {
         UNUserNotificationCenter.current().delegate = self
@@ -66,6 +67,11 @@ final class FreeSpaceTicker: NSObject, UNUserNotificationCenterDelegate {
     private func tick() {
         let model = AppModel.shared
         model.volume = VolumeInfo.current()
+        // Alle 6 Stunden still neu scannen, damit "Was ist gewachsen?" und die Prognose von selbst entstehen
+        if UserDefaults.standard.bool(forKey: "didScanOnce"), model.phase != .scanning,
+           Date().timeIntervalSince(model.lastScan ?? launched) > 6 * 3600 || (model.lastScan == nil && Date().timeIntervalSince(launched) > 120) {
+            model.startScan(quiet: true)
+        }
         guard UserDefaults.standard.object(forKey: "lowSpaceWarning") as? Bool ?? true else { return }
         let free = model.volume.freeImportant
         guard free > 0, free < Self.warnBelow else { return }

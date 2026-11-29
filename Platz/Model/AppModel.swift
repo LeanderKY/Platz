@@ -107,6 +107,22 @@ final class AppModel {
     var treeVersion = 0
 
     @ObservationIgnored private var progressTimer: Timer?
+    @ObservationIgnored private var quietRunning = false
+
+    /// Tage, bis die Platte bei gleichem Tempo voll ist (aus den gespeicherten Scans, mindestens 20 Stunden Verlauf)
+    var daysUntilFull: Double? {
+        let pts = freeHistory
+        guard pts.count >= 2, let first = pts.first, let last = pts.last,
+              last.0.timeIntervalSince(first.0) >= 20 * 3600 else { return nil }
+        let xs = pts.map { $0.0.timeIntervalSince(first.0) / 86400 }, ys = pts.map { Double($0.1) }
+        let mx = xs.reduce(0, +) / Double(xs.count), my = ys.reduce(0, +) / Double(ys.count)
+        var num = 0.0, den = 0.0
+        for i in xs.indices { num += (xs[i] - mx) * (ys[i] - my); den += (xs[i] - mx) * (xs[i] - mx) }
+        guard den > 0 else { return nil }
+        let perDay = num / den
+        guard perDay < -100_000_000 else { return nil }
+        return Double(volume.freeImportant) / -perDay
+    }
 
     let home = NSHomeDirectory()
 
@@ -131,11 +147,12 @@ final class AppModel {
         return s
     }
 
-    func startScan() {
-        guard phase != .scanning else { return }
+    /// quiet: im Hintergrund neu scannen, ohne die Ansicht umzuschalten (Menüleiste, alle 6 Stunden)
+    func startScan(quiet: Bool = false) {
+        guard phase != .scanning, !quietRunning else { return }
         UserDefaults.standard.set(true, forKey: "didScanOnce")
         hasFullDiskAccess = Self.checkFullDiskAccess()
-        phase = .scanning
+        if quiet { quietRunning = true } else { phase = .scanning }
         _cancel = false
         scanStarted = Date()
         scannedFiles = 0
@@ -144,6 +161,7 @@ final class AppModel {
         let roots = [URL(fileURLWithPath: home), URL(fileURLWithPath: "/Applications")]
         let skip = skipPaths
         progressTimer?.invalidate()
+        if !quiet {
         progressTimer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in
             let s = progress.snapshot
             MainActor.assumeIsolated {
@@ -154,7 +172,8 @@ final class AppModel {
                 self.kindBytes = s.kinds
             }
         }
-        Task.detached(priority: .userInitiated) { [weak self] in
+        }
+        Task.detached(priority: quiet ? .utility : .userInitiated) { [weak self] in
             let tree = Scanner.scan(roots: roots, skip: skip, progress: progress) { [weak self] in
                 self?.isCancelledUnsafe ?? true
             }
@@ -181,6 +200,7 @@ final class AppModel {
                 self.lastScan = Date()
                 self.volume = VolumeInfo.current()
                 self.phase = .done
+                self.quietRunning = false
                 self.treeVersion += 1
                 self.skippedNote = self.hasFullDiskAccess ? nil
                     : "App-Daten anderer Programme wurden übersprungen. Mit Festplattenvollzugriff sieht Platz alles."
