@@ -265,6 +265,20 @@ enum FindingsEngine {
         add("olddownloads", "Alte grosse Downloads", "Über 100 MB und seit mehr als zwei Monaten unverändert im Downloads-Ordner.",
             .personal, "arrow.down.circle", od, notes: odNotes, preselectAll: false)
 
+        // 10b. Alte Bildschirmfotos und -aufnahmen (Schreibtisch, Downloads, Dokumente)
+        var shots: [Node] = []
+        let shotCut = Date().addingTimeInterval(-30 * 86400)
+        for folder in ["/Desktop", "/Downloads", "/Documents"] {
+            node(h + folder)?.forEachFile { f in
+                if Organizer.screenshotPrefixes.contains(where: { f.name.hasPrefix($0) }), f.modified < shotCut { shots.append(f) }
+            }
+        }
+        let ss = take(shots)
+        var sNotes: [ObjectIdentifier: String] = [:]
+        for n in ss { sNotes[ObjectIdentifier(n)] = Fmt.homeRelative(n.parent?.path ?? "") + " · " + Fmt.age(n.modified) }
+        add("screenshots", "Alte Bildschirmfotos", "Bildschirmfotos und -aufnahmen, älter als einen Monat. Meist nur kurz gebraucht – oder unter Ordnen nach Monat einsortieren.",
+            .personal, "camera.viewfinder", ss, notes: sNotes, preselectAll: false)
+
         // 11. Leftover hidden folders in the home folder
         var hidden: [Node] = []
         let known: Set<String> = [".Trash", ".cache", ".npm", ".lmstudio", ".ollama", ".gradle", ".cargo", ".rustup", ".conda", ".pyenv",
